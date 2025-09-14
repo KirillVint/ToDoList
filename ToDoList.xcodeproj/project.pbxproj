@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		EDD8F65B2E75D6DA006EDFBB /* SnapKit in Frameworks */ = {isa = PBXBuildFile; productRef = EDD8F65A2E75D6DA006EDFBB /* SnapKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		EDD8F5312E75B6FF006EDFBB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -65,6 +69,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EDD8F65B2E75D6DA006EDFBB /* SnapKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -91,6 +96,7 @@
 				EDD8F51C2E75B6FD006EDFBB /* ToDoList */,
 				EDD8F5332E75B6FF006EDFBB /* ToDoListTests */,
 				EDD8F53D2E75B6FF006EDFBB /* ToDoListUITests */,
+				EDD8F6592E75D6DA006EDFBB /* Frameworks */,
 				EDD8F51B2E75B6FD006EDFBB /* Products */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +109,13 @@
 				EDD8F53A2E75B6FF006EDFBB /* ToDoListUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		EDD8F6592E75D6DA006EDFBB /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -125,6 +138,7 @@
 			);
 			name = ToDoList;
 			packageProductDependencies = (
+				EDD8F65A2E75D6DA006EDFBB /* SnapKit */,
 			);
 			productName = ToDoList;
 			productReference = EDD8F51A2E75B6FD006EDFBB /* ToDoList.app */;
@@ -208,6 +222,9 @@
 			);
 			mainGroup = EDD8F5112E75B6FD006EDFBB;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				EDD8F6582E75D6CB006EDFBB /* XCRemoteSwiftPackageReference "SnapKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EDD8F51B2E75B6FD006EDFBB /* Products */;
 			projectDirPath = "";
@@ -563,6 +580,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		EDD8F6582E75D6CB006EDFBB /* XCRemoteSwiftPackageReference "SnapKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SnapKit/SnapKit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.7.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		EDD8F65A2E75D6DA006EDFBB /* SnapKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EDD8F6582E75D6CB006EDFBB /* XCRemoteSwiftPackageReference "SnapKit" */;
+			productName = SnapKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = EDD8F5122E75B6FD006EDFBB /* Project object */;
 }
