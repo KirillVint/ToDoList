@@ -6,17 +6,25 @@
 //
 
 protocol TasksBusinessLogic: AnyObject {
-    func fetchTasks(completion: (([String]) -> Void)?)
+    func fetchTasks(completion: (([Todo]) -> Void)?)
 }
 
 final class TasksInteractor: TasksBusinessLogic {
-    let someService: String
+    private let networkManager: NetworkManager
+        
+        init(networkManager: NetworkManager = NetworkManager()) {
+            self.networkManager = networkManager
+        }
     
-    init(someService: String) {
-        self.someService = someService
-    }
-    
-    func fetchTasks(completion: (([String]) -> Void)?) {
-
+    func fetchTasks(completion: (([Todo]) -> Void)?) {
+        networkManager.fetchData("https://dummyjson.com/todos") { (result: Result<TodoResponse, NetworkError>) in
+            switch result {
+            case .success(let response):
+                completion?(response.todos)
+            case .failure(let error):
+                print("Ошибка при загрузке задач: \(error.localizedDescription)")
+                completion?([])
+            }
+        }
     }
 }

@@ -96,4 +96,17 @@ final class TaskCell: UITableViewCell {
             $0.height.equalTo(1)
         }
     }
+    
+    func configure(viewModel: TodoViewModel) {
+        titleLabel.attributedText = NSAttributedString(string: viewModel.titleLabel,
+                                                       attributes: viewModel.titleTextAttributes)
+        titleLabel.textColor = viewModel.titleTextColor
+        
+        noteTextLabel.text = viewModel.noteTextLabel
+        dateLabel.text = viewModel.dateLabel
+        
+        let configuration = UIImage.SymbolConfiguration(pointSize: 12)
+        checkBoxButton.setImage(viewModel.isCompleted ? UIImage(systemName: "checkmark", withConfiguration: configuration) : nil, for: .normal)
+        checkBoxButton.layer.borderColor = viewModel.checkButtonColor.cgColor
+    }
 }
