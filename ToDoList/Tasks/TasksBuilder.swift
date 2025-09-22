@@ -7,14 +7,14 @@
 
 final class TasksBuilder {
     func buildModule() -> TasksViewController {
-        let networkManager = NetworkManager()
-        let interaction = TasksInteractor(networkManager: networkManager)
+        let interactor = TasksInteractor()
         let router = TasksRouter()
-        let presenter = TasksPresenter(interactor: interaction, router: router)
+        let presenter = TasksPresenter(interactor: interactor, router: router)
         
         let viewController = TasksViewController(presenter: presenter)
         
         presenter.viewController = viewController
+        router.viewController = viewController
         
         return viewController
     }

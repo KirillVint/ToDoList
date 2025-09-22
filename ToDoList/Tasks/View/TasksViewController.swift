@@ -18,6 +18,7 @@ final class TasksViewController: UIViewController, TasksDisplayLogic {
     
     let presenter: TasksPresentationLogic
     
+    
     init(presenter: TasksPresentationLogic) {
         self.presenter = presenter
         super.init(nibName: nil, bundle: nil)
@@ -32,13 +33,28 @@ final class TasksViewController: UIViewController, TasksDisplayLogic {
     }
     
     override func viewDidLoad() {
-        presenter.presentTasks()
+        super.viewDidLoad()
         setupNavigationBar()
         
         contentView.tableView.dataSource = self
         contentView.tableView.delegate = self
         
         contentView.tableView.register(TaskCell.self, forCellReuseIdentifier: "TaskCell")
+        
+        contentView.addTaskButton.addTarget(self, action: #selector(addTask), for: .touchUpInside)
+        
+        // Синхронизация данных из сети
+        presenter.syncTasksFromNetwork()
+    }
+    
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        presenter.presentTasks() // Обновляем таблицу при возврате
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        contentView.tasksCountLabel.text = "\(viewModels.count) Задач"
     }
     
     func displayTasks(viewModels: [TodoViewModel]) {
@@ -46,10 +62,9 @@ final class TasksViewController: UIViewController, TasksDisplayLogic {
         self.contentView.tableView.reloadData()
     }
     
-//    func buttonDidTap() {
-//        let task = "Task"
-//        presenter.navigateToDetails(task: task)
-//    }
+    @objc private func addTask() {
+        presenter.navigateToDetails()
+    }
     
     private func setupNavigationBar() {
         title = "Задачи"
@@ -84,6 +99,8 @@ final class TasksViewController: UIViewController, TasksDisplayLogic {
         if let leftIconView = textField.leftView as? UIImageView {
             leftIconView.tintColor = .lightGray
         }
+        contentView.searchController.delegate = self
+        contentView.searchController.searchBar.delegate = self
     }
 }
 
@@ -96,9 +113,29 @@ extension TasksViewController: UITableViewDataSource, UITableViewDelegate {
         guard let cell = tableView.dequeueReusableCell(withIdentifier: "TaskCell", for: indexPath) as? TaskCell else {
             return UITableViewCell()
         }
-        let viewModels = viewModels[indexPath.row]
-        cell.configure(viewModel: viewModels)
+        let viewModel = viewModels[indexPath.row]
+        cell.configure(viewModel: viewModel, id: viewModel.id)
+        cell.onToggleCompletion = { [weak self] id in
+            print("TasksViewController: Переключение статуса для id=\(id)")
+            self?.presenter.toggleTaskCompletion(withId: id)
+        }
         cell.backgroundColor = .black
         return cell
+    }
+}
+
+extension TasksViewController: UISearchControllerDelegate {
+    func didDismissSearchController(_ searchController: UISearchController) {
+        presenter.cancelSearch()
+    }
+}
+
+extension TasksViewController: UISearchBarDelegate {
+    func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        presenter.searchTasks(with: searchText)
+    }
+    
+    func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
+        presenter.cancelSearch()
     }
 }

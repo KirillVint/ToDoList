@@ -27,7 +27,6 @@ class TasksView: UIView {
     
     let tasksCountLabel: UILabel = {
         let label = UILabel()
-        label.text = "0 tasks"
         label.font = .systemFont(ofSize: 11, weight: .regular)
         label.textColor = .white
         label.textAlignment = .center

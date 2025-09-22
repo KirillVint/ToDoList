@@ -9,6 +9,8 @@ import UIKit
 
 final class TaskCell: UITableViewCell {
     
+    var onToggleCompletion: ((UUID) -> Void)?
+    
     private let checkBoxButton: UIButton = {
         let checkBox = UIButton()
         checkBox.layer.cornerRadius = 12
@@ -61,6 +63,7 @@ final class TaskCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         addViews()
         addConstraints()
+        setupActions()
     }
     
     required init?(coder: NSCoder) {
@@ -97,12 +100,30 @@ final class TaskCell: UITableViewCell {
         }
     }
     
-    func configure(viewModel: TodoViewModel) {
+    private func setupActions() {
+        checkBoxButton.addTarget(self, action: #selector(toggleCompletion), for: .touchUpInside)
+    }
+    
+    @objc private func toggleCompletion() {
+        guard let id = viewModelId else { return }
+        onToggleCompletion?(id)
+    }
+    
+    private var viewModelId: UUID?
+    
+    func configure(viewModel: TodoViewModel, id: UUID) {
+        self.viewModelId = id
         titleLabel.attributedText = NSAttributedString(string: viewModel.titleLabel,
                                                        attributes: viewModel.titleTextAttributes)
         titleLabel.textColor = viewModel.titleTextColor
         
-        noteTextLabel.text = viewModel.noteTextLabel
+        noteTextLabel.attributedText = NSAttributedString(
+            string: viewModel.noteTextLabel,
+            attributes: viewModel.noteTextAttributes
+        )
+        
+        noteTextLabel.textColor = viewModel.noteTextColor
+        
         dateLabel.text = viewModel.dateLabel
         
         let configuration = UIImage.SymbolConfiguration(pointSize: 12)

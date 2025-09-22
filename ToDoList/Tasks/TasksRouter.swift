@@ -8,13 +8,15 @@
 import UIKit
 
 protocol TasksRoutingLogic: AnyObject {
-    func routeToTaskDetails(task: String)
+    func routeToTaskDetails()
 }
 
 final class TasksRouter: TasksRoutingLogic {
     weak var viewController: UIViewController?
     
-    func routeToTaskDetails(task: String) {
-
+    func routeToTaskDetails() {
+        let taskDetailsBuilder = TaskDetailsBuilder()
+        let taskDetailsViewController = taskDetailsBuilder.buildModule()
+        viewController?.navigationController?.pushViewController(taskDetailsViewController, animated: true)
     }
 }

@@ -7,6 +7,7 @@
 import Foundation
 
 class NetworkManager {
+    static let shared = NetworkManager()
     
     func fetchData<T: Decodable>(_ urlString: String, completion: @escaping (Result<T, NetworkError>) -> Void) {
         
