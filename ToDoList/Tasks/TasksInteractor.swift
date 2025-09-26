@@ -10,51 +10,47 @@ import CoreData
 
 protocol TasksBusinessLogic: AnyObject {
     func fetchTasks(completion: (([Note]) -> Void)?)
-    func addTask(title: String, note: String, date: Date, completion: @escaping () -> Void)
     func syncTasksFromNetwork(completion: @escaping () -> Void)
-    func toggleTaskCompletion(withId: UUID, completion: @escaping () -> Void)
+    func toggleTaskCompletion(withId id: UUID)
+    func deleteTask(withId id: UUID)
 }
 
 final class TasksInteractor: TasksBusinessLogic {
-    private let coreDataManager: CoreDataManager
-    private let networkManager: NetworkManager
+    private let coreDataManager: CoreDataManaging
+    private let networkManager: NetworkManaging
     private let userDefaults: UserDefaults
     
-    init(coreDataManager: CoreDataManager = .shared, networkManager: NetworkManager = .shared) {
+    private enum Constants {
+        static let hasSyncedKey = "hasSyncedTasks"
+        static let todosURL = "https://dummyjson.com/todos"
+    }
+    
+    init(coreDataManager: CoreDataManaging = CoreDataManager.shared, 
+         networkManager: NetworkManaging = NetworkManager.shared, 
+         userDefaults: UserDefaults = .standard) {
         self.coreDataManager = coreDataManager
         self.networkManager = networkManager
-        self.userDefaults = .standard
+        self.userDefaults = userDefaults
     }
     
     func fetchTasks(completion: (([Note]) -> Void)?) {
-        coreDataManager.fetchAllNotes()
-        completion?(coreDataManager.notes)
-    }
-    
-    func addTask(title: String, note: String, date: Date, completion: @escaping () -> Void) {
-        coreDataManager.addNewNote(title: title, note: note, isCompleted: false)
-        completion()
+        coreDataManager.fetchAllNotes { notes in
+            completion?(notes)
+        }
     }
     
     func syncTasksFromNetwork(completion: @escaping () -> Void) {
-        let hasSyncedKey = "hasSyncedTasks"
-        if userDefaults.bool(forKey: hasSyncedKey) {
+        if userDefaults.bool(forKey: Constants.hasSyncedKey) {
             completion()
             return
         }
         
-        networkManager.fetchData("https://dummyjson.com/todos") { [weak self] (result: Result<TodoResponse, NetworkError>) in
+        networkManager.fetchData(Constants.todosURL) { [weak self] (result: Result<TodoResponse, NetworkError>) in
             guard let self else { return }
             switch result {
             case .success(let response):
-                for todo in response.todos {
-                    self.coreDataManager.addNewNote(
-                        title: todo.todo,
-                        note: "",
-                        isCompleted: todo.completed
-                    )
-                }
-                self.userDefaults.set(true, forKey: hasSyncedKey)
+                self.processNetworkTodos(response.todos)
+                self.userDefaults.set(true, forKey: Constants.hasSyncedKey)
                 completion()
             case .failure(let error):
                 print("Ошибка при загрузке задач: \(error.localizedDescription)")
@@ -63,8 +59,22 @@ final class TasksInteractor: TasksBusinessLogic {
         }
     }
     
-    func toggleTaskCompletion(withId: UUID, completion: @escaping () -> Void) {
-        coreDataManager.toggleNoteCompletion(withId: withId)
-        completion()
+    func toggleTaskCompletion(withId id: UUID) {
+        coreDataManager.toggleNoteCompletion(withId: id)
+    }
+    
+    func deleteTask(withId id: UUID) {
+        coreDataManager.deleteNote(withId: id)
+    }
+    
+    private func processNetworkTodos(_ todos: [Todo]) {
+        for todo in todos {
+            coreDataManager.addNewNote(
+                title: todo.todo,
+                note: "",
+                isCompleted: todo.completed,
+                id: UUID()
+            )
+        }
     }
 }

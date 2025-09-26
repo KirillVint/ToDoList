@@ -8,7 +8,7 @@
 import UIKit
 import SnapKit
 
-class TasksView: UIView {
+final class TasksView: UIView {
     
     let searchController = UISearchController(searchResultsController: nil)
     
@@ -46,6 +46,8 @@ class TasksView: UIView {
         super.init(frame: frame)
         addSubviews()
         addConstraints()
+        
+        tableView.register(TaskCell.self, forCellReuseIdentifier: "TaskCell")
     }
     
     required init?(coder: NSCoder) {

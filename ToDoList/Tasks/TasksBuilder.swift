@@ -5,9 +5,21 @@
 //  Created by Кирилл Винтюрин on 13.09.2025.
 //
 
-final class TasksBuilder {
-    func buildModule() -> TasksViewController {
-        let interactor = TasksInteractor()
+import UIKit
+
+protocol TasksBuilding {
+    func buildModule(coreDataManager: CoreDataManaging, 
+                    networkManager: NetworkManaging, 
+                    userDefaults: UserDefaults) -> UIViewController
+}
+
+struct TasksBuilder: TasksBuilding {
+    func buildModule(coreDataManager: CoreDataManaging = CoreDataManager.shared,
+                    networkManager: NetworkManaging = NetworkManager.shared,
+                    userDefaults: UserDefaults = .standard) -> UIViewController {
+        let interactor = TasksInteractor(coreDataManager: coreDataManager,
+                                         networkManager: networkManager,
+                                         userDefaults: userDefaults)
         let router = TasksRouter()
         let presenter = TasksPresenter(interactor: interactor, router: router)
         

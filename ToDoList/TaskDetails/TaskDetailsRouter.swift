@@ -8,12 +8,13 @@
 import UIKit
 
 protocol TaskDetailsRoutingLogic: AnyObject {
-    func routeToTaskDetails()
+    func close()
 }
 
 final class TaskDetailsRouter: TaskDetailsRoutingLogic {
     weak var viewController: UIViewController?
     
-    func routeToTaskDetails() {
+    func close() {
+        viewController?.navigationController?.popViewController(animated: true)
     }
 }

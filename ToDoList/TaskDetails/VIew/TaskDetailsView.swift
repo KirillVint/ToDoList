@@ -8,7 +8,7 @@
 import UIKit
 import SnapKit
 
-class TaskDetailsView: UIView {
+final class TaskDetailsView: UIView {
     
     let scrollView: UIScrollView = {
         let scrollView = UIScrollView()
@@ -31,14 +31,14 @@ class TaskDetailsView: UIView {
         textField.borderStyle = .none
         textField.backgroundColor = .black
         textField.textColor = .white
+        textField.clearButtonMode = .whileEditing
         return textField
     }()
     
     let dateLabel: UILabel = {
         let label = UILabel()
         label.font = .systemFont(ofSize: 12)
-        label.textColor = .customGray
-        label.text = "15.09.25"
+        label.textColor = .systemGray
         return label
     }()
     
@@ -48,13 +48,29 @@ class TaskDetailsView: UIView {
         textView.textColor = .white
         textView.backgroundColor = .black
         textView.isScrollEnabled = false
+        textView.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
+        textView.textContainer.lineFragmentPadding = 0
         return textView
     }()
     
     override init(frame: CGRect) {
         super.init(frame: frame)
+        backgroundColor = .black
         addSubviews()
         addConstraints()
+        setupTextFields()
+    }
+    
+    private func setupTextFields() {
+        // Ensure text fields have valid configurations
+        titleField.adjustsFontSizeToFitWidth = false
+        titleField.minimumFontSize = 12
+        titleField.autocorrectionType = .no
+        titleField.autocapitalizationType = .sentences
+        
+        noteTextView.autocorrectionType = .no
+        noteTextView.autocapitalizationType = .sentences
+        noteTextView.keyboardType = .default
     }
     
     required init?(coder: NSCoder) {
@@ -90,7 +106,8 @@ class TaskDetailsView: UIView {
         }
         
         noteTextView.snp.makeConstraints {
-            $0.height.equalTo(500)
+            $0.height.greaterThanOrEqualTo(200)
+            $0.height.lessThanOrEqualTo(500)
         }
     }
 }

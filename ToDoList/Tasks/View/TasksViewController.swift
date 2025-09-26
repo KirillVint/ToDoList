@@ -9,6 +9,7 @@ import UIKit
 
 protocol TasksDisplayLogic: AnyObject {
     func displayTasks(viewModels: [TodoViewModel])
+    func updateTasksCount(_ count: String)
 }
 
 final class TasksViewController: UIViewController, TasksDisplayLogic {
@@ -35,31 +36,26 @@ final class TasksViewController: UIViewController, TasksDisplayLogic {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupNavigationBar()
+        presenter.syncTasksFromNetwork()
         
         contentView.tableView.dataSource = self
         contentView.tableView.delegate = self
         
-        contentView.tableView.register(TaskCell.self, forCellReuseIdentifier: "TaskCell")
-        
         contentView.addTaskButton.addTarget(self, action: #selector(addTask), for: .touchUpInside)
-        
-        // Синхронизация данных из сети
-        presenter.syncTasksFromNetwork()
     }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        presenter.presentTasks() // Обновляем таблицу при возврате
-    }
-    
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        contentView.tasksCountLabel.text = "\(viewModels.count) Задач"
+        presenter.presentTasks()
     }
     
     func displayTasks(viewModels: [TodoViewModel]) {
         self.viewModels = viewModels
         self.contentView.tableView.reloadData()
+    }
+    
+    func updateTasksCount(_ count: String) {
+        self.contentView.tasksCountLabel.text = count
     }
     
     @objc private func addTask() {
@@ -116,11 +112,33 @@ extension TasksViewController: UITableViewDataSource, UITableViewDelegate {
         let viewModel = viewModels[indexPath.row]
         cell.configure(viewModel: viewModel, id: viewModel.id)
         cell.onToggleCompletion = { [weak self] id in
-            print("TasksViewController: Переключение статуса для id=\(id)")
             self?.presenter.toggleTaskCompletion(withId: id)
         }
         cell.backgroundColor = .black
+        cell.selectionStyle = .none
         return cell
+    }
+    
+    func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+        let viewModel = viewModels[indexPath.row]
+        return UIContextMenuConfiguration(identifier: indexPath as NSCopying, previewProvider: {
+            let preview = TaskPreviewViewController(titleText: viewModel.titleLabel,
+                                                    noteText: viewModel.noteTextLabel,
+                                                    dateText: viewModel.dateLabel)
+            preview.view.backgroundColor = .customGray
+            return preview
+        }, actionProvider: { [weak self] _ in
+            let editAction = UIAction(title: "Редактировать", image: UIImage(systemName: "square.and.pencil")) { _ in
+                self?.presenter.editTask(withId: viewModel.id)
+            }
+            let share = UIAction(title: "Поделиться", image: UIImage(systemName: "square.and.arrow.up")) { _ in
+                self?.presenter.shareTask(withId: viewModel.id)
+            }
+            let delete = UIAction(title: "Удалить", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
+                self?.presenter.deleteTask(withId: viewModel.id)
+            }
+            return UIMenu(title: "", children: [editAction, share, delete])
+        })
     }
 }
 

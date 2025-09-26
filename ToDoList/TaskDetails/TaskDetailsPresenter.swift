@@ -8,8 +8,8 @@
 import Foundation
 
 protocol TaskDetailPresentationLogic: AnyObject {
-    
-    func saveTask(title: String, note: String, date: Date, isCompleted: Bool)
+    func onSaveTapped(title: String, note: String, id: UUID?)
+    func presentPrefill(_ data: TaskDetailsData?)
 }
 
 final class TaskDetailPresenter: TaskDetailPresentationLogic {
@@ -17,14 +17,38 @@ final class TaskDetailPresenter: TaskDetailPresentationLogic {
     
     private let interactor: TaskDetailsBusinessLogic
     private let router: TaskDetailsRoutingLogic
+    private let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "dd.MM.yy"
+        return formatter
+    }()
     
     init(interactor: TaskDetailsBusinessLogic, router: TaskDetailsRoutingLogic) {
         self.interactor = interactor
         self.router = router
     }
     
-    func saveTask(title: String, note: String, date: Date, isCompleted: Bool) {
-        guard !title.isEmpty else { return }
-        interactor.saveTask(title: title, note: note, date: date, isCompleted: isCompleted)
+    func onSaveTapped(title: String, note: String, id: UUID?) {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
+        
+        let date = Date()
+        let isCompleted = false
+        
+        if let id {
+            interactor.updateTask(id: id, title: trimmedTitle, note: note, date: date, isCompleted: isCompleted)
+        } else {
+            interactor.saveTask(title: trimmedTitle, note: note, date: date, isCompleted: isCompleted)
+        }
+    }
+    
+    func presentPrefill(_ data: TaskDetailsData?) {
+        let date = data?.date ?? Date()
+        let vm = TaskDetailsViewModel(
+            title: data?.title ?? "",
+            note: data?.note ?? "",
+            dateText: dateFormatter.string(from: date)
+        )
+        viewController?.display(prefill: vm)
     }
 }

@@ -10,60 +10,58 @@ import Foundation
 import CoreData
 import UIKit
 
-class CoreDataManager {
+protocol CoreDataManaging {
+    func fetchAllNotes(completion: @escaping ([Note]) -> Void)
+    func addNewNote(title: String, note: String, isCompleted: Bool, id: UUID?)
+    func toggleNoteCompletion(withId id: UUID)
+    func deleteNote(withId id: UUID)
+    func updateNote(id: UUID, title: String, note: String, date: Date)
+    func saveContext()
+}
+
+final class CoreDataManager: CoreDataManaging {
     static let shared = CoreDataManager()
-    var notes = [Note]()
     
-    private init() {}
+    private init() {
+        setupCoreData()
+    }
     
-    lazy var persistentContainer: NSPersistentContainer = {
-        let container = NSPersistentContainer(name: "ToDoList")
-        container.loadPersistentStores(completionHandler: { (storeDescription, error) in
-            if let error = error as NSError? {
-                print("Ошибка загрузки persistent store: \(error), \(error.userInfo)")
-                fatalError("Unresolved error \(error), \(error.userInfo)")
-            } else {
-                print("Persistent store успешно загружен: \(storeDescription)")
-            }
-        })
-        return container
-    }()
+    private enum Constants {
+        static let modelName = "ToDoList"
+        static let sortKey = "date"
+    }
     
+    private lazy var persistentContainer = NSPersistentContainer(name: Constants.modelName)
+
     // MARK: - Core Data Saving support
+    
     func saveContext() {
         let context = persistentContainer.viewContext
-        if context.hasChanges {
-            do {
-                try context.save()
-                print("Контекст успешно сохранён")
-            } catch {
-                let nserror = error as NSError
-                print("Ошибка сохранения контекста: \(nserror), \(nserror.userInfo)")
-                fatalError("Unresolved error \(nserror), \(nserror.userInfo)")
-            }
+        guard context.hasChanges else { return }
+        
+        do {
+            try context.save()
+        } catch {
+            print("Ошибка при сохранении контекста: \(error)")
         }
     }
     
-    func fetchAllNotes() {
-        let req = Note.fetchRequest()
+    func fetchAllNotes(completion: @escaping ([Note]) -> Void) {
+        let request = Note.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(key: Constants.sortKey, ascending: false)]
         
-        req.sortDescriptors = [
-            NSSortDescriptor(key: "date", ascending: false)
-        ]
         do {
-            let notes = try persistentContainer.viewContext.fetch(req)
-            self.notes = notes
-            for note in notes {
-                print("Заметка: id=\(note.id?.uuidString ?? "-"), title=\(note.title ?? ""), isCompleted=\(note.isCompleted)")
-            }
+            let fetchedNotes = try persistentContainer.viewContext.fetch(request)
+           completion(fetchedNotes)
         } catch {
             print("Ошибка при загрузке заметок: \(error)")
-            self.notes = []
+            completion([])
         }
     }
     
     func addNewNote(title: String, note: String, isCompleted: Bool, id: UUID? = nil) {
-        let newNote = Note(context: persistentContainer.viewContext)
+        let context = persistentContainer.viewContext
+        let newNote = Note(context: context)
         newNote.title = title
         newNote.note = note
         newNote.isCompleted = isCompleted
@@ -71,23 +69,51 @@ class CoreDataManager {
         newNote.id = id ?? UUID()
         
         saveContext()
-        fetchAllNotes()
     }
     
-    func toggleNoteCompletion(withId: UUID) {
-        let fetchRequest = Note.fetchRequest()
-        fetchRequest.predicate = NSPredicate(format: "id == %@", withId as CVarArg)
+    func toggleNoteCompletion(withId id: UUID) {
+        updateNote(withId: id) { note in
+            note.isCompleted.toggle()
+        }
+    }
+
+    func deleteNote(withId id: UUID) {
+        updateNote(withId: id) { note in
+            persistentContainer.viewContext.delete(note)
+        }
+    }
+
+    func updateNote(id: UUID, title: String, note: String, date: Date) {
+        updateNote(withId: id) { entity in
+            entity.title = title
+            entity.note = note
+            entity.date = date
+        }
+    }
+    
+    // MARK: - Private Methods
+    
+    private func setupCoreData() {
+        persistentContainer.loadPersistentStores { [unowned self] storeDescription, error in
+            if let error = error {
+                fatalError("Core Data failed to load store: \(error)")
+            }
+            
+            persistentContainer.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+        }
+    }
+
+    private func updateNote(withId id: UUID, action: (Note) -> Void) {
+        let request = Note.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+        
         do {
-            if let note = try persistentContainer.viewContext.fetch(fetchRequest).first {
-                print("Переключение isCompleted для заметки id=\(withId): \(note.isCompleted) -> \(!note.isCompleted)")
-                note.isCompleted.toggle()
+            if let note = try persistentContainer.viewContext.fetch(request).first {
+                action(note)
                 saveContext()
-                fetchAllNotes()
-            } else {
-                print("Ошибка: Заметка с id \(withId) не найдена")
             }
         } catch {
-            print("Ошибка при обновлении заметки: \(error)")
+            print("Ошибка при работе с заметкой: \(error)")
         }
     }
 }

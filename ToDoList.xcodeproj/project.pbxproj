@@ -37,7 +37,7 @@
 		EDD8F5422E75B6FF006EDFBB /* Exceptions for "ToDoList" folder in "ToDoList" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Info.plist,
+				App/Info.plist,
 			);
 			target = EDD8F5192E75B6FD006EDFBB /* ToDoList */;
 		};
@@ -55,11 +55,6 @@
 		EDD8F5332E75B6FF006EDFBB /* ToDoListTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ToDoListTests;
-			sourceTree = "<group>";
-		};
-		EDD8F53D2E75B6FF006EDFBB /* ToDoListUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = ToDoListUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -95,7 +90,6 @@
 			children = (
 				EDD8F51C2E75B6FD006EDFBB /* ToDoList */,
 				EDD8F5332E75B6FF006EDFBB /* ToDoListTests */,
-				EDD8F53D2E75B6FF006EDFBB /* ToDoListUITests */,
 				EDD8F6592E75D6DA006EDFBB /* Frameworks */,
 				EDD8F51B2E75B6FD006EDFBB /* Products */,
 			);
@@ -179,9 +173,6 @@
 			);
 			dependencies = (
 				EDD8F53C2E75B6FF006EDFBB /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				EDD8F53D2E75B6FF006EDFBB /* ToDoListUITests */,
 			);
 			name = ToDoListUITests;
 			packageProductDependencies = (
@@ -308,7 +299,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = KR33U8H8R9;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = ToDoList/Info.plist;
+				INFOPLIST_FILE = ToDoList/App/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -335,7 +326,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = KR33U8H8R9;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = ToDoList/Info.plist;
+				INFOPLIST_FILE = ToDoList/App/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

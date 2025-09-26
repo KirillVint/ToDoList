@@ -12,7 +12,10 @@ protocol TasksPresentationLogic: AnyObject {
     func presentTasks()
     func navigateToDetails()
     func syncTasksFromNetwork()
-    func toggleTaskCompletion(withId: UUID)
+    func toggleTaskCompletion(withId id: UUID)
+    func deleteTask(withId id: UUID)
+    func editTask(withId id: UUID)
+    func shareTask(withId id: UUID)
     func searchTasks(with query: String)
     func cancelSearch()
 }
@@ -24,6 +27,11 @@ final class TasksPresenter: TasksPresentationLogic {
     private let router: TasksRoutingLogic
     private var allNotes: [Note] = []
     private var currentSearchQuery: String = ""
+    private let dateFormatter: DateFormatter = {
+        let df = DateFormatter()
+        df.dateFormat = "dd.MM.yy"
+        return df
+    }()
     
     init(interactor: TasksBusinessLogic, router: TasksRoutingLogic) {
         self.interactor = interactor
@@ -32,38 +40,19 @@ final class TasksPresenter: TasksPresentationLogic {
     
     func presentTasks() {
         interactor.fetchTasks { [weak self] notes in
-            guard let self else { return }
-            
-            self.allNotes = notes
-            let viewModels = self.createViewModels(from: notes)
-            
-            viewController?.displayTasks(viewModels: viewModels)
+            self?.handleNotesUpdate(notes)
         }
     }
     
     func searchTasks(with query: String) {
         currentSearchQuery = query
-        
-        let filteredNotes: [Note]
-        if query.isEmpty {
-            filteredNotes = allNotes
-        } else {
-            filteredNotes = allNotes.filter { note in
-                let titleMatch = (note.title ?? "").lowercased().contains(query.lowercased())
-                let noteMatch = (note.note ?? "").lowercased().contains(query.lowercased())
-                return titleMatch || noteMatch
-            }
-        }
-        
-        let viewModels = createViewModels(from: filteredNotes)
-        self.viewController?.displayTasks(viewModels: viewModels)
-        
+        let filtered = filterNotes(allNotes, by: query)
+        dispatchViewModels(for: filtered)
     }
     
     func cancelSearch() {
         currentSearchQuery = ""
-        let viewModels = createViewModels(from: allNotes)
-        self.viewController?.displayTasks(viewModels: viewModels)
+        dispatchViewModels(for: allNotes)
     }
     
     private func createViewModels(from notes: [Note]) -> [TodoViewModel] {
@@ -81,9 +70,7 @@ final class TasksPresenter: TasksPresentationLogic {
             let titleColor: UIColor = isCompleted ? .systemGray : .white
             let checkColor: UIColor = isCompleted ? .systemYellow : .systemGray
             
-            let dateFormatter = DateFormatter()
-            dateFormatter.dateFormat = "dd.MM.yy"
-            let dateText = note.date != nil ? dateFormatter.string(from: note.date!) : ""
+            let dateText = note.date.map { dateFormatter.string(from: $0) } ?? ""
             
             return TodoViewModel(
                 id: note.id ?? UUID(),
@@ -107,9 +94,13 @@ final class TasksPresenter: TasksPresentationLogic {
     }
     
     func toggleTaskCompletion(withId id: UUID) {
-        interactor.toggleTaskCompletion(withId: id) { [weak self] in
-            self?.refreshTasksWithCurrentSearch()
-        }
+        interactor.toggleTaskCompletion(withId: id)
+        refreshTasksWithCurrentSearch()
+    }
+    
+    func deleteTask(withId id: UUID) {
+        interactor.deleteTask(withId: id)
+        refreshTasksWithCurrentSearch()
     }
     
     private func refreshTasksWithCurrentSearch() {
@@ -117,12 +108,8 @@ final class TasksPresenter: TasksPresentationLogic {
             guard let self else { return }
             
             self.allNotes = notes
-            
             if self.currentSearchQuery.isEmpty {
-                let viewModels = self.createViewModels(from: notes)
-                DispatchQueue.main.async {
-                    self.viewController?.displayTasks(viewModels: viewModels)
-                }
+                self.dispatchViewModels(for: notes)
             } else {
                 self.searchTasks(with: self.currentSearchQuery)
             }
@@ -131,5 +118,51 @@ final class TasksPresenter: TasksPresentationLogic {
     
     func navigateToDetails() {
         router.routeToTaskDetails()
+    }
+    
+    private func handleNotesUpdate(_ notes: [Note]) {
+        allNotes = notes
+        let target = currentSearchQuery.isEmpty ? notes : filterNotes(notes, by: currentSearchQuery)
+        dispatchViewModels(for: target)
+    }
+    
+    private func filterNotes(_ notes: [Note], by query: String) -> [Note] {
+        guard !query.isEmpty else { return notes }
+        let lower = query.lowercased()
+        return notes.filter { note in
+            (note.title ?? "").lowercased().contains(lower) ||
+            (note.note ?? "").lowercased().contains(lower)
+        }
+    }
+    
+    private func dispatchViewModels(for notes: [Note]) {
+        let viewModels = createViewModels(from: notes)
+        DispatchQueue.main.async { [weak self] in
+            self?.viewController?.displayTasks(viewModels: viewModels)
+            self?.viewController?.updateTasksCount("\(viewModels.count) Задач")
+        }
+    }
+    
+    func editTask(withId id: UUID) {
+        guard let note = allNotes.first(where: { $0.id == id }) else { return }
+        let data = TaskDetailsData(
+            id: id,
+            title: note.title ?? "",
+            note: note.note ?? "",
+            date: note.date ?? Date(),
+            isCompleted: note.isCompleted
+        )
+        router.routeToTaskDetails(prefill: data)
+    }
+    
+    func shareTask(withId id: UUID) {
+        guard let note = allNotes.first(where: { $0.id == id }) else { return }
+        let df = DateFormatter()
+        df.dateFormat = "dd.MM.yy"
+        let dateText = note.date.map { df.string(from: $0) } ?? ""
+        let title = note.title ?? ""
+        let body = note.note ?? ""
+        let shareText = [title, body, dateText].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        router.presentShare(text: shareText)
     }
 }

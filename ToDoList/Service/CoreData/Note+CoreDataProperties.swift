@@ -21,5 +21,3 @@ extension Note {
     @NSManaged public var id: UUID?
 }
 
-extension Note: Identifiable {
-}
